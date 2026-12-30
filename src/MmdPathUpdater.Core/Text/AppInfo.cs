@@ -66,7 +66,8 @@ namespace MmdPathUpdater.Text
             "pmmConverter - 柊ゲオルク",
             "PmmSplitter - 極北P",
             "Pmm Path Manager - 派戸",
-            "MMD Credit Helper, PMMLookupper",
+            "MMD Credit Helper - ぺんぎん",
+            "PMMLookupper - LNSEAB",
             "MMD Credit Manager - もも",
         };
 

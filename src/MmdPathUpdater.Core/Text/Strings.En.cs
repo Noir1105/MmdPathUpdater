@@ -445,7 +445,7 @@ namespace MmdPathUpdater.Text
                     "\n" +
                     "1. In Settings, check where MMD is installed and add your asset folders. You only do this once. Missing files are then searched for automatically.\n" +
                     "2. Press Add files and choose your project (.pmm). Its effect file (.emm) is added too.\n" +
-                    "3. If any files are still missing, select one, press Locate, and choose where it is now. Rather not do it one by one? Press Search my asset folders.\n" +
+                    "3. If any files are still missing, or were fixed automatically with the wrong location, select one, press Locate, and choose where it is now. Rather not do it one by one? Press Search my asset folders.\n" +
                     "4. Files that moved with it are fixed automatically.\n" +
                     "5. Press Apply fixes, then open the project in MMD. That's it!\n" +
                     "\n" +
@@ -594,6 +594,7 @@ namespace MmdPathUpdater.Text
                     "\n" +
                     "WHAT IF A FOLDER CAN'T BE FOUND?\n" +
                     "Missing folders of .mcmp files are listed with the missing files. They are searched for in your asset folders too, and you can locate them in the same way.\n" +
+                    "Many folders not found in the database? Check the MikuMikuDance folder set in MMD Credit Manager. It should be the one with MikuMikuDance.exe.\n" +
                     "\n" +
                     "WHY ISN'T A NEW ITEM IN THE DATABASE?\n" +
                     "This software only updates items that are already there. To add one, save it in MMD Credit Manager. Folder, name, type, author and ID (where the item is from, such as a number starting with sm, im or td) must all be filled in, or it won't be saved. If there is nothing to enter, type N/A.\n" +

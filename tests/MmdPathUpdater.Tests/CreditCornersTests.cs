@@ -333,14 +333,102 @@ namespace MmdPathUpdater.Tests
             Assert.Empty(disk.AskedServers());
         }
 
+        private const string Pack = @"E:\MMD\Stages\Castle";
+
+        /// <summary>A stage that came with a UserFile folder of its own, as some do, in the asset folders; and MMD itself.</summary>
+        private static FakeFileOps DiskWithPack(string item) => new FakeFileOps()
+            .AddFile(Item.File, Items(item)).AddFile(List.File, Entries(item))
+            .AddFile(Pack + @"\UserFile\Model\castle.pmx").AddFile(Pack + @"\UserFile\Accessory\lamp.x")
+            .AddFile(@"C:\MMD\MikuMikuDance.exe").AddFile(@"C:\MMD\UserFile\Model\miku.pmd").AddFile(@"C:\MMD\UserFile\Accessory\negi.x");
+
+        private static Workspace WithPack(FakeFileOps disk, params string[] mmdFolders)
+        {
+            Workspace work = WorkspaceTests.Started(disk, null, s =>
+            {
+                WithDatabase(s);
+                s.MmdFolders.AddRange(mmdFolders);
+                s.AssetFolders.Add(@"E:\MMD");
+            });
+            work.AddCreditProjects(new[] { Item.File });
+            return work;
+        }
+
+        [Theory]
+        [InlineData(@"UserFile\Model")]
+        [InlineData(@"UserFile\Accessory")]
+        public void A_folder_without_MMD_in_it_is_not_where_MMDs_own_items_start(string item)
+        {
+            // As in a real setup: MMD Credit Manager was given the folder of a project as its MMD folder.
+            FakeFileOps disk = DiskWithPack(item).AddFile(Setup, SetTo(@"C:\Projects\dance")).AddFolder(@"C:\Projects\dance");
+            byte[] items = disk.Get(Item.File);
+            Workspace work = WithPack(disk, @"C:\MMD");
+
+            Assert.Empty(work.CreditRows);                       // it is in the MMD folder set here
+            Assert.Empty(work.Session.Rules);                    // and nothing wrong was learned
+            Assert.Equal(0, work.DatabaseChanges);
+            Assert.False(work.CanApply);
+            Assert.Equal(items, disk.Get(Item.File));
+
+            // Without one set here either, nobody knows where it is: it is not made up.
+            Assert.Empty(WithPack(DiskWithPack(item).AddFile(Setup, SetTo(@"C:\Projects\dance"))).CreditRows);
+        }
+
+        [Fact]
+        public void With_several_MMDs_an_item_belongs_to_the_one_that_has_it()
+        {
+            FakeFileOps disk = DiskWithPack(@"UserFile\Model\Miku").AddFile(Setup, SetTo(@"C:\Older"))
+                .AddFile(@"C:\Older\MikuMikuDance.exe").AddFile(@"C:\Older\UserFile\Model\rin.pmd").AddFile(@"C:\MMD\UserFile\Model\Miku\miku.pmx");
+            Assert.Empty(WithPack(disk, @"C:\Older", @"C:\MMD").CreditRows);
+
+            // Nowhere: it is looked for from MMD Credit Manager's own MMD folder, as before.
+            disk.RemoveFile(@"C:\MMD\UserFile\Model\Miku\miku.pmx");
+            disk.MoveFolder(@"C:\MMD\UserFile\Model\Miku", @"C:\Bin");
+            PathRow row = WithPack(disk, @"C:\MMD").CreditRows.Single();
+            Assert.Equal(@"C:\Older\UserFile\Model\Miku", row.OriginalPath);
+            Assert.Equal(RowStatus.Missing, row.Status);
+        }
+
+        [Fact]
+        public void An_item_of_another_MMD_is_looked_for_in_MMDs_own_folder_before_the_asset_folders()
+        {
+            FakeFileOps disk = DiskWithPack(@"X:\OldPc\MMD\UserFile\Model\Miku")
+                .AddFile(@"C:\MMD\UserFile\Model\Miku\miku.pmx").AddFile(Pack + @"\UserFile\Model\Miku\other.pmx");
+            PathRow row = WithPack(disk, @"C:\MMD").CreditRows.Single();
+            Assert.Equal(RowStatus.Fixed, row.Status);
+            Assert.Equal(@"C:\MMD\UserFile\Model\Miku", row.NewPath);
+        }
+
+        [Fact]
+        public void MMDs_standard_folders_are_never_taken_from_a_search_without_asking()
+        {
+            Workspace work = WithPack(DiskWithPack(@"X:\OldPc\MMD\UserFile\Model"), @"C:\MMD");
+            PathRow row = work.CreditRows.Single();
+            Assert.Equal(RowStatus.NeedsChoice, row.Status);
+            Assert.Contains(Pack + @"\UserFile\Model", row.Candidates);
+            Assert.Empty(work.Session.Rules);
+
+            Assert.Null(work.Locate(row, @"C:\MMD\UserFile\Model"));
+            Assert.Equal(@"C:\MMD\UserFile\Model", work.CreditRows.Single().NewPath);
+        }
+
+        [Fact]
+        public void A_pack_that_moved_with_its_own_UserFile_folder_follows_its_rule()
+        {
+            Workspace work = WithPack(DiskWithPack(@"C:\Old\Castle\UserFile\Model"), @"C:\MMD");
+            Assert.True(work.AddRule(@"C:\Old", @"E:\MMD\Stages"));
+            Assert.Equal(Pack + @"\UserFile\Model", work.CreditRows.Single().NewPath);
+        }
+
         /// <summary>The MMD folder set here may be another one than MMD Credit Manager's. A short location would then point to the wrong place.</summary>
         [Theory]
         [InlineData(@"C:\MMD", @"UserFile\Model\Hat")]
         [InlineData(@"\\nas\MMD", @"C:\MMD\UserFile\Model\Hat")]
         [InlineData(null, @"C:\MMD\UserFile\Model\Hat")]
+        [InlineData(@"C:\MMD\UserFile", @"C:\MMD\UserFile\Model\Hat")] // MMD itself is not in there
         public void The_database_gets_a_short_location_only_under_its_own_MMD_folder(string own, string written)
         {
-            FakeFileOps disk = new FakeFileOps().AddFile(List.File, Entries(@"C:\Old\Hat")).AddFile(@"C:\MMD\UserFile\Model\Hat\hat.x");
+            FakeFileOps disk = new FakeFileOps().AddFile(List.File, Entries(@"C:\Old\Hat")).AddFile(@"C:\MMD\UserFile\Model\Hat\hat.x")
+                .AddFile(@"C:\MMD\MikuMikuDance.exe");
             if (own != null) disk.AddFile(Setup, SetTo(own));
             Workspace work = WorkspaceTests.Started(disk, null, s =>
             {
@@ -358,7 +446,7 @@ namespace MmdPathUpdater.Tests
             string[] old = Enumerable.Range(1, count).Select(i => @"C:\Old\P" + i + @"\Item" + i).ToArray();
             // An item kept relative to the MMD folder: each time the file is compared, that folder is looked up.
             FakeFileOps disk = new FakeFileOps().AddFile(Item.File, Items(old.Concat(new[] { @"UserFile\Hat" }).ToArray())).AddFile(List.File, Entries())
-                .AddFile(Setup, Encoding.UTF8.GetBytes(@"<Setting><FilePath>C:\MMD</FilePath></Setting>")).AddFile(@"C:\MMD\UserFile\Hat\hat.x");
+                .AddFile(Setup, Encoding.UTF8.GetBytes(@"<Setting><FilePath>C:\MMD</FilePath></Setting>")).AddFile(@"C:\MMD\UserFile\Hat\hat.x").AddFile(@"C:\MMD\MikuMikuDance.exe");
             for (int i = 1; i <= count; i++) disk.AddFile(@"E:\MMD\Q" + i + @"\Item" + i + @"\a.x");
             Workspace work = WorkspaceTests.Started(disk, null, s => s.CreditManagerFolder = List.Folder);
             work.AddCreditProjects(new[] { Item.File });

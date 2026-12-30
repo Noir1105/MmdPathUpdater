@@ -55,7 +55,7 @@ MMD Path Updater lists the missing files and helps you update their locations. O
 **Then fix your project:**
 
 1. On the **Fix paths** tab, press **Add files...** and choose your project (`.pmm`). Its effect file (`.emm`) is added too.
-2. If any files are still missing, select one in the lower list, press **Locate...**, and choose where it is now. Or press **Search my asset folders** to look for them by name.
+2. If any files are still missing, or were fixed automatically with the wrong location, select one in the lower list, press **Locate...**, and choose where it is now. Or press **Search my asset folders** to look for missing ones by name.
 3. Files that moved with it are fixed automatically.
 4. Press **Apply fixes**, then open the project in MMD. That's it!
 
@@ -219,6 +219,8 @@ The backups of your projects tell the software where the files went. Keep them u
 ### A folder can't be found?
 
 Its entry stays as it is. Nothing is lost. To update it, choose it in the list of missing files and press **Locate...**.
+
+Many folders not found in the database? Check the MikuMikuDance folder set in MMD Credit Manager. It should be the one with `MikuMikuDance.exe`.
 
 ### A new item isn't in the database?
 

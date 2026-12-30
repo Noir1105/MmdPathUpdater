@@ -41,7 +41,8 @@ Tools that solve the same or a neighbouring problem, and that shaped this design
 | pmmConverter | 柊ゲオルク | Early path rewriting tool |
 | PmmSplitter | 極北P | PMD Editor plug-in |
 | Pmm Path Manager | 派戸 | Path rewriting for MMD 9.32 |
-| MMD Credit Helper, PMMLookupper | their respective authors | Read-only listing of the files a project uses |
+| MMD Credit Helper | ぺんぎん | Read-only listing of the files a project uses |
+| PMMLookupper | LNSEAB | Read-only listing of the files a project uses |
 
 ## Software this tool works together with
 

@@ -90,13 +90,10 @@ namespace MmdPathUpdater.Paths
         /// <summary>The places MMD itself falls back to, in MMD's order.</summary>
         private bool TryMmdLookups(string text, string projectFolder, out string foundAt)
         {
-            string[] parts = PathText.Split(text);
-
             // 1. Anything mentioning "UserFile": look under MMD's own UserFile, then beside the project.
-            int userFile = Array.FindIndex(parts, p => string.Equals(p, "UserFile", StringComparison.OrdinalIgnoreCase));
-            if (userFile >= 0)
+            string tail = PathText.FromUserFile(text);
+            if (tail != null)
             {
-                string tail = string.Join("\\", parts, userFile, parts.Length - userFile);
                 foreach (string mmd in _mmdFolders)
                     if (Exists(PathText.Join(mmd, tail), out foundAt)) return true;
                 if (!string.IsNullOrEmpty(projectFolder) && Exists(PathText.Join(projectFolder, tail), out foundAt)) return true;

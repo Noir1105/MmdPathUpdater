@@ -171,8 +171,11 @@ namespace MmdPathUpdater.IO
         /// <param name="folder">The folder of MMD Credit Manager.</param>
         /// <param name="moved">Files that got a new location: old and new.</param>
         public static CreditPlan Make(IFileOps ops, string folder, IEnumerable<KeyValuePair<string, string>> moved, IEnumerable<MappingRule> rules)
-            => Make(CreditListFile.Read(ops, folder), new MovedFolders(() => MmdFolderIn(ops, folder), moved, rules,
-                                                                      () => new KeyValuePair<string, string>[0], new FolderFacts(ops), new FolderChoices()));
+        {
+            string mmd = MmdFolderIn(ops, folder);
+            return Make(CreditListFile.Read(ops, folder), new MovedFolders(() => mmd == null ? new string[0] : new[] { mmd }, moved, rules,
+                                                                          () => new KeyValuePair<string, string>[0], new FolderFacts(ops), new FolderChoices(), () => mmd));
+        }
 
         internal static CreditPlan Make(CreditListFile file, MovedFolders folders)
         {
@@ -224,7 +227,10 @@ namespace MmdPathUpdater.IO
 
         private static string Said(string text) => (text ?? "").Trim();
 
-        /// <summary>The "MikuMikuDance folder" set in MMD Credit Manager. Null when there is none.</summary>
+        /// <summary>
+        /// The "MikuMikuDance folder" set in MMD Credit Manager. Null when there is none. That program
+        /// takes any folder, so whether MMD is really in it has to be looked at.
+        /// </summary>
         internal static string MmdFolderIn(IFileOps ops, string folder)
         {
             string file = PathText.Join(folder, SetupName);

@@ -185,8 +185,9 @@ namespace MmdPathUpdater.IO
         /// Uses what a search found for the folders. Each one found teaches a rule, which may settle
         /// others; but not a folder chosen by hand, which only follows the user's own rules (see
         /// MovedFolders): that one is given its place itself. A search nobody asked for leaves a
-        /// folder chosen by hand alone: its drive may only be unplugged. The files are not compared
-        /// again here, as there can be hundreds of folders.
+        /// folder chosen by hand alone: its drive may only be unplugged. One of MMD's standard folders
+        /// is only offered, see MovedFolders.IsStandard. The files are not compared again here, as
+        /// there can be hundreds of folders.
         /// </summary>
         private void UseFoundFolders(bool asked, CancellationToken cancel)
         {
@@ -203,7 +204,7 @@ namespace MmdPathUpdater.IO
 
                 IndexResult found = Session.FindFolder(old);
                 if (found.Kind == FindKind.NotFound) continue;
-                if (found.Kind == FindKind.Match && !credits.Choices.IsRefused(old, found.Best)) Choose(old, found.Best, FixedBy.Search);
+                if (found.Kind == FindKind.Match && !MovedFolders.IsStandard(old) && !credits.Choices.IsRefused(old, found.Best)) Choose(old, found.Best, FixedBy.Search);
                 else credits.Choices.Offer(old, found.Candidates.Select(PathText.Display).ToList()); // the user picks
             }
         }
@@ -260,24 +261,35 @@ namespace MmdPathUpdater.IO
         private void Compare(CreditProjects list)
         {
             Lazy<string> own = ManagersMmdFolder();
-            list.Compare(() => StartOfRelative(own.Value), KnownMoves(), RulesFor(list), EarlierMoves, () => own.Value ?? MmdFolderSetHere);
+            list.Compare(() => StartsOfRelative(own.Value), KnownMoves(), RulesFor(list), EarlierMoves, () => own.Value ?? MmdFolderSetHere);
         }
 
-        /// <summary>The MMD folder set in MMD Credit Manager. Null when it, or that program, is not known.</summary>
-        private Lazy<string> ManagersMmdFolder()
-            => new Lazy<string>(() => KnowsCreditManager ? CreditPlan.MmdFolderIn(_ops, Settings.CreditManagerFolder) : null);
+        /// <summary>
+        /// The MMD folder set in MMD Credit Manager. Null when it, or that program, is not known, and
+        /// when MMD is not in it: people also choose the folder of a project there. One on a server
+        /// cannot be looked at, so it is taken as it is.
+        /// </summary>
+        private Lazy<string> ManagersMmdFolder() => new Lazy<string>(() =>
+        {
+            string set = KnowsCreditManager ? CreditPlan.MmdFolderIn(_ops, Settings.CreditManagerFolder) : null;
+            return set == null || !NetworkPlaces.MayLookAt(set) || _ops.FileExists(PathText.Join(set, EnvironmentProbe.MmdProgram)) ? set : null;
+        });
 
         private string MmdFolderSetHere => Settings.MmdFolders.Select(PathText.Normalize).FirstOrDefault();
 
         /// <summary>
-        /// Where relative locations in the lists of MMD Credit Manager start: the MMD folder set there,
-        /// or else the one set here. One on a server is never opened, but the user may well have given
-        /// it a drive letter for this program, so then too the one set here is used. Without one the
+        /// Where relative locations in the lists of MMD Credit Manager may start: the MMD folder set there,
+        /// then those set here. One on a server is never opened, but the user may well have given
+        /// it a drive letter for this program, so then only those set here are used. Without one the
         /// server stays, and the items on it cannot be told.
         /// </summary>
-        /// <param name="own">What is set in MMD Credit Manager.</param>
-        private string StartOfRelative(string own)
-            => own != null && NetworkPlaces.MayLookAt(own) ? own : MmdFolderSetHere ?? own;
+        /// <param name="own">What is set in MMD Credit Manager, see <see cref="ManagersMmdFolder"/>.</param>
+        private IReadOnlyList<string> StartsOfRelative(string own)
+        {
+            List<string> starts = Settings.MmdFolders.Select(PathText.Normalize).ToList();
+            if (own != null && (starts.Count == 0 || NetworkPlaces.MayLookAt(own))) starts.Insert(0, own);
+            return starts;
+        }
 
         /// <summary>The folder rules in use. For an interrupted update, those that were in use then.</summary>
         private List<MappingRule> RulesFor(CreditProjects list)
@@ -307,7 +319,7 @@ namespace MmdPathUpdater.IO
         {
             // Written the short way only under its own MMD folder: nobody knows whether another one is the same place.
             Lazy<string> own = ManagersMmdFolder();
-            return CreditPlan.Make(file, new MovedFolders(() => StartOfRelative(own.Value), moved, RulesFor(list), EarlierMoves, facts, list.Choices, () => own.Value));
+            return CreditPlan.Make(file, new MovedFolders(() => StartsOfRelative(own.Value), moved, RulesFor(list), EarlierMoves, facts, list.Choices, () => own.Value));
         }
 
         /// <summary>Brings the list up to date, as the user chose. "Undo last update" puts it back too.</summary>

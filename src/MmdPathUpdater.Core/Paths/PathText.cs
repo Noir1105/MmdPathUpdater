@@ -75,6 +75,17 @@ namespace MmdPathUpdater.Paths
             return text.Length >= 2 && text[1] == ':' && char.IsLetter(text[0]);
         }
 
+        /// <summary>
+        /// The part from "UserFile" on, the folder in which MMD keeps files of its own:
+        /// "UserFile\Model\a.pmx" for "C:\MMD\UserFile\Model\a.pmx". Null when it is not in there.
+        /// </summary>
+        public static string FromUserFile(string location)
+        {
+            string[] parts = Split(location);
+            int at = Array.FindIndex(parts, p => string.Equals(p, "UserFile", StringComparison.OrdinalIgnoreCase));
+            return at < 0 ? null : string.Join("\\", parts, at, parts.Length - at);
+        }
+
         /// <summary>The last part: the file name with its extension.</summary>
         public static string FileName(string location)
         {

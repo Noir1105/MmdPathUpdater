@@ -306,11 +306,11 @@ namespace MmdPathUpdater.IO
         private static IEnumerable<string> Real(IEnumerable<string> places) => (places ?? new string[0]).Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
 
         /// <summary>Works out anew which folders have moved. Changes nothing on disk.</summary>
-        internal void Compare(Func<string> mmdFolder, IEnumerable<KeyValuePair<string, string>> moved, IEnumerable<MappingRule> rules,
+        internal void Compare(Func<IReadOnlyList<string>> mmdFolders, IEnumerable<KeyValuePair<string, string>> moved, IEnumerable<MappingRule> rules,
                               Func<IEnumerable<KeyValuePair<string, string>>> earlier, Func<string> shortUnder)
         {
             if (_files.Count == 0) return;
-            var folders = new MovedFolders(mmdFolder, moved, rules, earlier, Facts, Choices, shortUnder);
+            var folders = new MovedFolders(mmdFolders, moved, rules, earlier, Facts, Choices, shortUnder);
             foreach (CreditProject file in _files) file.Compare(folders);
         }
     }

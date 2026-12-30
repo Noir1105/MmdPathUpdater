@@ -300,6 +300,37 @@ namespace MmdPathUpdater.Tests
 
         // ---- Real ones, if there are some in samples --------------------------------------
 
+        /// <summary>
+        /// Items in MMD's own folder, with the settings MMD Credit Manager really has. Everything is
+        /// where the file says, so nothing may look moved, although a stage in the asset folders has
+        /// a UserFile folder as well.
+        /// </summary>
+        [Fact]
+        public void Items_of_real_files_in_MMDs_own_folder_have_not_moved()
+        {
+            const string mmd = @"C:\MMD\MikuMikuDance";
+            string setup = SampleFilesTests.SampleFiles("Setting.xml").FirstOrDefault();
+            foreach (string path in SampleFilesTests.SampleFiles(".mcmp"))
+            {
+                FakeFileOps disk = new FakeFileOps().AddFile(Item.File, File.ReadAllBytes(path)).AddFile(mmd + @"\MikuMikuDance.exe").AddFile(List.File, Made.Entries());
+                if (setup != null) disk.AddFile(List.Folder + @"\Setting.xml", File.ReadAllBytes(setup));
+                foreach (string place in CreditDatabase.ReadProject(File.ReadAllBytes(path)).Entries.Select(e => PathText.Normalize(e.Path)).Where(p => p.Length > 0))
+                {
+                    disk.AddFile((PathText.IsFull(place) ? place : mmd + "\\" + place) + @"\a.x");
+                    if (!PathText.IsFull(place)) disk.AddFile(@"Q:\Assets\Stage\" + place + @"\b.x");
+                }
+
+                Workspace work = WorkspaceTests.Started(disk, null, s =>
+                {
+                    s.CreditManagerFolder = List.Folder;
+                    s.MmdFolders.Add(mmd);
+                    s.AssetFolders.Add(@"Q:\Assets");
+                });
+                work.AddCreditProjects(new[] { Item.File });
+                Assert.True(work.CreditRows.Count == 0, "Items of a sample look moved.");
+            }
+        }
+
         /// <summary>Only reads. Nothing about the contents is written into the test's output.</summary>
         [Fact]
         public void Real_files_survive_a_move_with_only_the_folders_changed()

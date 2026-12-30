@@ -24,6 +24,7 @@ namespace MmdPathUpdater.IO
     ///   files located, under the same name, that used to be in this folder or below it? --> where it is now
     ///   is the folder gone? --> the folder rules, the most exact one first
     ///   nothing so far? --> files fixed in earlier updates (see EarlierMoves), as for those located now
+    ///   still nothing, and it was in a UserFile folder? --> the same place in the UserFile folder of MMD
     ///   a new folder counts only if it is really there
     ///
     ///   on a server? --> nobody looks whether it is still there; a copy on this PC is looked for in
@@ -34,25 +35,26 @@ namespace MmdPathUpdater.IO
     /// </summary>
     internal sealed class MovedFolders
     {
-        private readonly Lazy<string> _mmdFolder, _shortUnder;
+        private readonly Lazy<IReadOnlyList<string>> _mmdFolders;
+        private readonly Lazy<string> _shortUnder;
         private readonly Dictionary<string, List<string>> _went;
         private readonly Lazy<Dictionary<string, List<string>>> _wentEarlier;
         private readonly List<MappingRule> _rules;
         private readonly FolderFacts _facts;
         private readonly FolderChoices _choices;
 
-        /// <param name="mmdFolder">What locations that are not full ones start from; may give null. Only asked for when there is such a location.</param>
+        /// <param name="mmdFolders">What locations that are not full ones start from, the likeliest first; may be none. Only asked for when needed.</param>
         /// <param name="moved">Files that got a new location: old and new.</param>
         /// <param name="earlier">The same for updates before this run. That means reading backups, so it is only asked for when nothing else helps.</param>
         /// <param name="facts">What is known about folders on the disk; added to on the way.</param>
-        /// <param name="shortUnder">The folder that <see cref="Stored"/> leaves out, where that is not simply the MMD folder.</param>
-        public MovedFolders(Func<string> mmdFolder, IEnumerable<KeyValuePair<string, string>> moved,
+        /// <param name="shortUnder">The folder that <see cref="Stored"/> leaves out; may give null.</param>
+        public MovedFolders(Func<IReadOnlyList<string>> mmdFolders, IEnumerable<KeyValuePair<string, string>> moved,
                             IEnumerable<MappingRule> rules, Func<IEnumerable<KeyValuePair<string, string>>> earlier, FolderFacts facts, FolderChoices choices,
-                            Func<string> shortUnder = null)
+                            Func<string> shortUnder)
         {
             _choices = choices;
-            _mmdFolder = new Lazy<string>(mmdFolder);
-            _shortUnder = shortUnder == null ? _mmdFolder : new Lazy<string>(shortUnder);
+            _mmdFolders = new Lazy<IReadOnlyList<string>>(mmdFolders);
+            _shortUnder = new Lazy<string>(shortUnder);
             _facts = facts;
             _rules = rules.Where(r => r.On && !r.SingleFile).OrderByDescending(r => r.OldFolder.Length).ToList();
 
@@ -96,7 +98,28 @@ namespace MmdPathUpdater.IO
             if (!byHand) place = First(old, WentTo(_went, old));
             if (place == null && state != FolderState.There)
                 place = First(old, _rules.Where(r => !byHand || r.LearnedFrom == RuleSource.You || r.LearnedFrom == RuleSource.Typed).Select(r => r.ApplyToFolder(old)));
-            return place ?? (byHand ? null : First(old, WentTo(_wentEarlier.Value, old)));
+            if (place != null || byHand) return place;
+            return First(old, WentTo(_wentEarlier.Value, old)) ?? (state == FolderState.There ? null : First(old, InUserFile(old)));
+        }
+
+        /// <summary>
+        /// The same place in MMD's own UserFile folder, where MMD looks for such files too. Not for a
+        /// folder every MMD has: that one proves nothing.
+        /// </summary>
+        private IEnumerable<string> InUserFile(string old)
+        {
+            string tail = IsStandard(old) ? null : PathText.FromUserFile(old);
+            return tail == null ? Enumerable.Empty<string>() : _mmdFolders.Value.Select(mmd => PathText.Join(mmd, tail));
+        }
+
+        /// <summary>
+        /// True for "UserFile" and the folders right in it, such as UserFile\Model. Every MMD has those,
+        /// and some models and stages come with a copy, so one of that name is hardly ever the one meant.
+        /// </summary>
+        internal static bool IsStandard(string folder)
+        {
+            string tail = PathText.FromUserFile(folder);
+            return tail != null && PathText.Split(tail).Length <= 2;
         }
 
         private static IEnumerable<string> WentTo(Dictionary<string, List<string>> went, string old)
@@ -110,13 +133,17 @@ namespace MmdPathUpdater.IO
         internal static bool IsUsable(FolderFacts facts, FolderChoices choices, string old, string place)
             => !choices.IsRefused(old, place) && NetworkPlaces.MayLookAt(place) && facts.IsThere(place);
 
-        /// <summary>The full location of a folder in a list. Null when it is relative and the MMD folder is not known.</summary>
+        /// <summary>
+        /// The full location of a folder in a list. A relative one is in the first MMD folder that has it.
+        /// Null when it is relative and no MMD folder is known.
+        /// </summary>
         public string Full(string path)
         {
             string tidy = PathText.Normalize(path);
             if (tidy.Length == 0) return null;
             if (PathText.IsFull(tidy)) return tidy;
-            return _mmdFolder.Value == null ? null : PathText.Join(_mmdFolder.Value, tidy);
+            List<string> places = _mmdFolders.Value.Select(mmd => PathText.Join(mmd, tidy)).ToList();
+            return places.Count < 2 ? places.FirstOrDefault() : places.Find(p => NetworkPlaces.MayLookAt(p) && _facts.IsThere(p)) ?? places[0];
         }
 
         /// <summary>As MMD Credit Manager writes it into its database: without the MMD folder in front, for what is inside that.</summary>

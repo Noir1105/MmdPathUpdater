@@ -22,7 +22,7 @@ MMD Path Updater can:
 2. Start `MmdPathUpdater.exe`. There is nothing to install.
 3. The first time, open **Settings**: check where MMD is installed, and add the folders where you keep your assets. Missing files are then searched for automatically.
 4. Press **Add files...** and choose your project. The missing files are listed.
-5. If any are still missing, select one, press **Locate...**, and choose where that file is now. Files that moved with it are fixed automatically. Rather not do it one by one? Press **Search my asset folders**.
+5. If any are still missing, or were fixed automatically with the wrong location, select one, press **Locate...**, and choose where that file is now. Files that moved with it are fixed automatically. Rather not do it one by one? Press **Search my asset folders**.
 6. Press **Apply fixes**, then open the project in MMD.
 
 Changed your mind? **Settings → Undo last update** restores the originals.
