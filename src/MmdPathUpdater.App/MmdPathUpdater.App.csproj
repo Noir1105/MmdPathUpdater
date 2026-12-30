@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The program itself. It compiles the Core sources directly (see the Compile
+       item below) so that the result is ONE exe with no extra files. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>MmdPathUpdater.App</RootNamespace>
+    <AssemblyName>MmdPathUpdater</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <!-- No MmdPathUpdater.exe.config beside the exe: the program is one file. -->
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- The version number is in Directory.Build.props, at the top of the repository. -->
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\MmdPathUpdater.Core\**\*.cs"
+             Exclude="..\MmdPathUpdater.Core\bin\**;..\MmdPathUpdater.Core\obj\**"
+             LinkBase="Core" />
+  </ItemGroup>
+
+  <!-- Lets the window tests press buttons and read lists directly. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="MmdPathUpdater.UiTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Runtime.Serialization" />
+  </ItemGroup>
+
+</Project>

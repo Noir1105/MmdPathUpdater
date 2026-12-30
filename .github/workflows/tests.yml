@@ -1,0 +1,56 @@
+# Builds the program and runs every test on a clean Windows PC of GitHub's, after each
+# push to main and for each pull request. Nothing is released or published.
+# See docs/DEVELOPING.md, "Tests on GitHub".
+
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    # Nothing here is built or read by a test. (THIRD-PARTY-NOTICES.md is.)
+    paths-ignore: ['docs/**', 'README*.md', 'CHANGELOG.md']
+  pull_request:
+  workflow_dispatch:          # the "Run workflow" button
+
+permissions:
+  contents: read
+
+# A newer push replaces a run that has not finished.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Build
+        id: build
+        run: dotnet build MmdPathUpdater.sln -c Release --nologo
+
+      - name: Test the logic
+        run: dotnet test tests/MmdPathUpdater.Tests -c Release --no-build --nologo --logger trx --results-directory TestResults/logic
+
+      # Runs even when the logic tests failed, so that one run shows everything.
+      - name: Test the windows
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: dotnet test tests/MmdPathUpdater.UiTests -c Release --no-build --nologo --logger trx --results-directory TestResults/windows
+
+      - name: Keep the results when something failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: TestResults/
+          if-no-files-found: ignore
+          retention-days: 7

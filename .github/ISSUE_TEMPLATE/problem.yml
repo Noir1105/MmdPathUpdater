@@ -1,0 +1,42 @@
+name: 公開回報 / Public report / 公開で報告
+description: 任何人都看得到。 / Anyone can read it. / 誰でも読めます。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## ⚠️ 這裡的內容是公開的 / This page is public / ここは公開ページです
+
+        **送出前，請移除姓名、電子郵件，以及路徑和截圖中的個人資料。** 送出後即使刪除，仍可能留有副本。
+        **Before you submit, remove names, email addresses, and personal details in file locations and screenshots.** Copies can remain even if you delete it later.
+        **送信する前に、名前やメールアドレス、ファイルの場所や画像に含まれる個人情報を消してください。** 後で削除しても、コピーが残ることがあります。
+
+        不想公開？請改用回報表單。 / Prefer not to be public? Use the report form instead. / 公開したくない場合は、報告フォームをご利用ください。
+  - type: textarea
+    id: what
+    attributes:
+      label: 發生什麼事？ / What happened? / 何が起きましたか？
+      description: 你做了什麼、結果如何，以及看到的訊息。 / What you did, what happened, and any message you saw. / 何をして、どうなったか。表示されたメッセージもお書きください。
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: 使用版本（選填） / Versions (optional) / バージョン（任意）
+      description: 說明 → 回報問題 → 複製版本資訊 / Help → Report a problem → Copy version info / ヘルプ → 不具合の報告 → バージョン情報をコピー
+      render: text
+  - type: textarea
+    id: log
+    attributes:
+      label: 活動紀錄（選填） / Log (optional) / ログ（任意）
+      description: |
+        說明 → 回報問題 → 複製紀錄。使用者名稱會換成 ***，但仍含有專案檔名稱和路徑，請先確認。
+        Help → Report a problem → Copy log. Your user name is replaced with ***, but project names and locations remain: check them first.
+        ヘルプ → 不具合の報告 → ログをコピー。ユーザー名は *** に置き換わりますが、プロジェクトの名前と場所は残ります。貼り付ける前にご確認ください。
+      render: text
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: 確認 / Check / 確認
+      options:
+        - label: 我已移除個人資料，並了解這份回報是公開的。 / I removed personal details, and I know this report is public. / 個人情報を消しました。この報告が公開されることを理解しています。
+          required: true

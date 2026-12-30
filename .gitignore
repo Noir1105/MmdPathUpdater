@@ -1,0 +1,17 @@
+# Build output
+bin/
+obj/
+TestResults/
+
+# Release packages made by tools/make-release.sh
+dist/
+
+# Editor files
+.vs/
+*.user
+
+# Real project files used for local checking only. Never committed.
+samples/
+
+# Temporary files the program writes while saving
+*.mpu-tmp

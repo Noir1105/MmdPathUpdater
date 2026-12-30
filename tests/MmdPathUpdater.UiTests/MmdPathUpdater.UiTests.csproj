@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests of the windows themselves. They open the real main window and dialogs
+       off-screen, press their buttons and read what they show. The disk is the same
+       in-memory fake the logic tests use, and every question the program would ask
+       a person is answered by the test (FakePrompts), so nothing here needs a user
+       and nothing touches a real drive.
+
+       This project references ONLY the program (the exe already contains the logic
+       sources), and borrows the mock builders from the logic tests. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>MmdPathUpdater.UiTests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MmdPathUpdater.App\MmdPathUpdater.App.csproj" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Runtime.Serialization" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\MmdPathUpdater.Tests\Mocks\*.cs" LinkBase="Mocks" />
+  </ItemGroup>
+
+</Project>

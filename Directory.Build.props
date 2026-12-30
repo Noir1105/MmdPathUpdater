@@ -1,0 +1,15 @@
+<Project>
+
+  <!-- The ONE place the version number is written. The program, the logic library and
+       the tests all take it from here, and the About page reads it back from the built
+       program (Text/AppInfo.cs). To release a new version: change it here, add an entry
+       to CHANGELOG.md, commit, and tag the commit "v<version>". -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <Product>MMD Path Updater</Product>
+    <!-- Shown by Windows in the properties of the exe. The About page has its own copy in Text/AppInfo.cs. -->
+    <Company>Noirノワール</Company>
+    <Copyright>Copyright (c) 2026 Noirノワール (Noir1105)</Copyright>
+  </PropertyGroup>
+
+</Project>

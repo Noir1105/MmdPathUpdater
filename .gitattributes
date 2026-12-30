@@ -1,0 +1,4 @@
+# Keep line endings the same on every machine.
+* text=auto eol=lf
+*.sln text eol=crlf
+*.cmd text eol=crlf
